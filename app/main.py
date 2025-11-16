@@ -1,9 +1,11 @@
+# app/main.py
 from fastapi import FastAPI
 from fastapi.responses import JSONResponse
 from sqlalchemy import text
 
 from .database import Base, engine, SessionLocal
-from .routers import patients, readings, risk  # add auth later
+from .routers import patients, readings, risk, auth  # add auth
+# (comment out readings/risk if not ready)
 
 Base.metadata.create_all(bind=engine)
 
@@ -17,15 +19,11 @@ def root():
 
 @app.get("/health")
 def health_check():
-    """
-    Simple health check that ensures API is up and DB is reachable.
-    """
     db = SessionLocal()
     try:
         db.execute(text("SELECT 1"))
         return {"status": "ok", "database": "up"}
     except Exception as e:
-        # In real life you'd log this
         return JSONResponse(
             status_code=500,
             content={"status": "error", "database": "down", "detail": str(e)},
@@ -34,7 +32,7 @@ def health_check():
         db.close()
 
 
+app.include_router(auth.router)
 app.include_router(patients.router)
 # app.include_router(readings.router)
-# app.include_router(risk.router)  # enable when ready
-# app.include_router(auth.router)  # later
+# app.include_router(risk.router)

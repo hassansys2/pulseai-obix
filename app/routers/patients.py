@@ -1,15 +1,24 @@
+# app/routers/patients.py
 from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy.orm import Session
 from typing import List
 
 from .. import models, schemas
 from ..database import get_db
+from ..deps import get_current_user
 
-router = APIRouter(prefix="/patients", tags=["patients"])
+router = APIRouter(
+    prefix="/patients",
+    tags=["patients"],
+)
 
 
 @router.post("/", response_model=schemas.PatientOut)
-def create_patient(patient: schemas.PatientCreate, db: Session = Depends(get_db)):
+def create_patient(
+    patient: schemas.PatientCreate,
+    db: Session = Depends(get_db),
+    current_user: models.User = Depends(get_current_user),  # <- protected
+):
     db_patient = db.query(models.Patient).filter(models.Patient.mrn == patient.mrn).first()
     if db_patient:
         raise HTTPException(status_code=400, detail="MRN already exists")
@@ -26,5 +35,8 @@ def create_patient(patient: schemas.PatientCreate, db: Session = Depends(get_db)
 
 
 @router.get("/", response_model=List[schemas.PatientOut])
-def list_patients(db: Session = Depends(get_db)):
+def list_patients(
+    db: Session = Depends(get_db),
+    current_user: models.User = Depends(get_current_user),  # <- protected
+):
     return db.query(models.Patient).all()
