@@ -8,6 +8,7 @@ from sqlalchemy.orm import Session
 from .. import models
 from ..database import get_db
 from ..deps import get_current_user
+from .. import ml_model   # <--- NEW import
 
 router = APIRouter(
     prefix="/patients/{patient_id}/risk",
@@ -15,30 +16,19 @@ router = APIRouter(
 )
 
 
-def compute_risk_from_readings(readings: List[models.FetalReading]) -> dict:
-    """
-    Very simple rule-based 'risk scoring' to mimic AI logic:
-
-    - Look at last N readings (e.g. 10).
-    - Compute avg heart rate and avg contraction intensity.
-    - Apply toy rules to classify risk as low / medium / high.
-    """
-
+def compute_rule_based_risk(readings: List[models.FetalReading]) -> dict:
     if not readings:
         return {
-            "risk_level": "unknown",
-            "reason": "No readings available",
-            "avg_heart_rate": None,
-            "avg_contraction_intensity": None,
+            "rule_risk_level": "unknown",
+            "rule_reason": "No readings available",
+            "rule_avg_heart_rate": None,
+            "rule_avg_contraction_intensity": None,
+            "rule_num_readings_used": 0,
         }
 
     avg_hr = sum(r.fetal_heart_rate for r in readings) / len(readings)
     avg_ci = sum(r.contraction_intensity for r in readings) / len(readings)
 
-    # Toy logic – purely for interview demo:
-    # - High risk if avg_hr outside typical 110–160 bpm or strong contractions
-    # - Medium if borderline
-    # - Low otherwise
     if avg_hr < 110 or avg_hr > 160 or avg_ci > 0.8:
         level = "high"
         reason = "Abnormal average fetal heart rate or high contraction intensity"
@@ -50,12 +40,43 @@ def compute_risk_from_readings(readings: List[models.FetalReading]) -> dict:
         reason = "Readings within normal range"
 
     return {
-        "risk_level": level,
-        "reason": reason,
-        "avg_heart_rate": avg_hr,
-        "avg_contraction_intensity": avg_ci,
-        "num_readings_used": len(readings),
+        "rule_risk_level": level,
+        "rule_reason": reason,
+        "rule_avg_heart_rate": avg_hr,
+        "rule_avg_contraction_intensity": avg_ci,
+        "rule_num_readings_used": len(readings),
     }
+
+
+def build_feature_vector(readings: List[models.FetalReading]) -> Optional[list]:
+    """
+    Build a simple feature vector for the ONNX model.
+    Example features:
+      [avg_hr, avg_ci, hr_std, ci_std, num_readings]
+    """
+    if not readings:
+        return None
+
+    import math
+
+    hrs = [r.fetal_heart_rate for r in readings]
+    cis = [r.contraction_intensity for r in readings]
+
+    avg_hr = sum(hrs) / len(hrs)
+    avg_ci = sum(cis) / len(cis)
+
+    if len(hrs) > 1:
+        hr_var = sum((h - avg_hr) ** 2 for h in hrs) / (len(hrs) - 1)
+        ci_var = sum((c - avg_ci) ** 2 for c in cis) / (len(cis) - 1)
+        hr_std = math.sqrt(hr_var)
+        ci_std = math.sqrt(ci_var)
+    else:
+        hr_std = 0.0
+        ci_std = 0.0
+
+    num = float(len(hrs))
+
+    return [avg_hr, avg_ci, hr_std, ci_std, num]
 
 
 @router.get("/")
@@ -96,11 +117,24 @@ def get_patient_risk_score(
 
     readings = readings_query.all()
 
-    result = compute_risk_from_readings(readings)
-    result.update(
-        {
-            "patient_id": patient_id,
-            "window_minutes": minutes,
-        }
-    )
-    return result
+    # 1) Rule-based risk (always available)
+    rule_result = compute_rule_based_risk(readings)
+
+    # 2) ONNX model risk (if model file exists)
+    features = build_feature_vector(readings)
+    model_result = None
+    if features is not None:
+        model_result = ml_model.predict_risk_from_features(features)
+
+    response = {
+        "patient_id": patient_id,
+        "window_minutes": minutes,
+        **rule_result,
+    }
+
+    if model_result is not None:
+        response.update(model_result)
+    else:
+        response["model_used"] = False
+
+    return response

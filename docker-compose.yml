@@ -20,6 +20,7 @@ services:
       - "8000:8000"
     volumes:
       - ./app:/app/app  # <<< mount local code into container
+      - ./models:/app/models
     command: uvicorn app.main:app --host 0.0.0.0 --port 8000 --reload
 
 volumes:
