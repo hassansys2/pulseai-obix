@@ -1,4 +1,5 @@
 # app/routers/risk.py
+import logging
 from typing import Optional, List
 from datetime import datetime, timedelta
 
@@ -9,6 +10,8 @@ from .. import models
 from ..database import get_db
 from ..deps import get_current_user
 from .. import ml_model   # <--- NEW import
+
+logger = logging.getLogger("obix.risk")
 
 router = APIRouter(
     prefix="/patients/{patient_id}/risk",
@@ -120,5 +123,25 @@ def get_patient_risk_score(
         response.update(model_result)
     else:
         response["model_used"] = False
+
+    logger.info(
+        "Computing risk for patient_id=%s window=%s_minutes readings=%s",
+        patient_id,
+        minutes,
+        len(readings),
+    )
+
+    if features:
+        logger.debug("Feature vector for patient_id=%s: %s", patient_id, features)
+
+    if model_result is not None:
+        logger.info(
+            "Model risk for patient_id=%s: label=%s prob_high=%.3f",
+            patient_id,
+            model_result.get("model_risk_label"),
+            model_result.get("model_prob_high"),
+        )
+    else:
+        logger.info("No model prediction used for patient_id=%s", patient_id)
 
     return response

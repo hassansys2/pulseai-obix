@@ -1,3 +1,4 @@
+import logging
 from . import ml_model
 from fastapi import FastAPI
 from fastapi.responses import JSONResponse
@@ -6,14 +7,19 @@ from sqlalchemy import text
 from .database import Base, engine, SessionLocal
 from .routers import patients, readings, risk, auth
 
+logging.basicConfig(
+    level=logging.INFO,
+    format="%(asctime)s [%(levelname)s] %(name)s: %(message)s",
+)
+
 Base.metadata.create_all(bind=engine)
 
-app = FastAPI(title="OBIX Practice API")
+app = FastAPI(title="OBIX TEST API")
 
 
 @app.get("/")
 def root():
-    return {"message": "OBIX Practice API is running"}
+    return {"message": "OBIX TEST API is running"}
 
 
 @app.get("/health")

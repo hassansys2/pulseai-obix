@@ -2,7 +2,7 @@ from pydantic_settings import BaseSettings
 
 
 class Settings(BaseSettings):
-    PROJECT_NAME: str = "OBIX Practice API"
+    PROJECT_NAME: str = "OBIX TEST API"
     DATABASE_URL: str = "postgresql://obix_user:obix_pass@db:5432/obix_db"
     JWT_SECRET_KEY: str = "super-secret-change-me"
     JWT_ALGORITHM: str = "HS256"
