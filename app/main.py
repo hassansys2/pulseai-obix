@@ -1,3 +1,4 @@
+from . import ml_model
 from fastapi import FastAPI
 from fastapi.responses import JSONResponse
 from sqlalchemy import text
@@ -28,6 +29,10 @@ def health_check():
         )
     finally:
         db.close()
+
+@app.get("/ml/info")
+def ml_info():
+    return ml_model.get_model_info()
 
 
 app.include_router(auth.router)

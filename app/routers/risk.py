@@ -2,7 +2,7 @@
 from typing import Optional, List
 from datetime import datetime, timedelta
 
-from fastapi import APIRouter, Depends, HTTPException, status, Query
+from fastapi import APIRouter, Depends, HTTPException, Query
 from sqlalchemy.orm import Session
 
 from .. import models
@@ -49,11 +49,6 @@ def compute_rule_based_risk(readings: List[models.FetalReading]) -> dict:
 
 
 def build_feature_vector(readings: List[models.FetalReading]) -> Optional[list]:
-    """
-    Build a simple feature vector for the ONNX model.
-    Example features:
-      [avg_hr, avg_ci, hr_std, ci_std, num_readings]
-    """
     if not readings:
         return None
 
@@ -82,24 +77,15 @@ def build_feature_vector(readings: List[models.FetalReading]) -> Optional[list]:
 @router.get("/")
 def get_patient_risk_score(
     patient_id: int,
-    minutes: Optional[int] = Query(
-        60,
-        description="Look at readings from the last N minutes (default: 60).",
-    ),
-    max_readings: Optional[int] = Query(
-        10,
-        description="Maximum number of most recent readings to consider.",
-    ),
+    minutes: Optional[int] = Query(60),
+    max_readings: Optional[int] = Query(10),
     db: Session = Depends(get_db),
     current_user: models.User = Depends(get_current_user),
 ):
     # Ensure patient exists
     patient = db.query(models.Patient).filter(models.Patient.id == patient_id).first()
     if not patient:
-        raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND,
-            detail="Patient not found",
-        )
+        raise HTTPException(status_code=404, detail="Patient not found")
 
     cutoff_time = datetime.utcnow() - timedelta(minutes=minutes)
 
@@ -122,9 +108,7 @@ def get_patient_risk_score(
 
     # 2) ONNX model risk (if model file exists)
     features = build_feature_vector(readings)
-    model_result = None
-    if features is not None:
-        model_result = ml_model.predict_risk_from_features(features)
+    model_result = ml_model.predict_risk_from_features(features) if features else None
 
     response = {
         "patient_id": patient_id,
