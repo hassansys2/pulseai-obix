@@ -23,5 +23,19 @@ services:
       - ./models:/app/models
     command: uvicorn app.main:app --host 0.0.0.0 --port 8000 --reload
 
+  test:
+    profiles: ["test"]   # only runs when you enable the `test` profile
+    build: .
+    depends_on:
+      - db
+    environment:
+      DATABASE_URL: postgresql://obix_user:obix_pass@db:5432/obix_db
+    working_dir: /app
+    volumes:
+      - ./app:/app/app
+      - ./models:/app/models
+      - ./tests:/app/tests
+    command: pytest -q
+
 volumes:
   db_data:

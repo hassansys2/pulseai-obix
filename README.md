@@ -144,6 +144,12 @@ cd ..
 docker-compose up --build
 ```
 
+### 4. Start the Pytest for API (Docker)
+
+```bash
+docker compose --profile test run --rm test
+```
+
 Services:
 - API: `http://localhost:8000`
 - Swagger UI: `http://localhost:8000/docs`
