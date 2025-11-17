@@ -1,12 +1,8 @@
-# OBIX TEST API – AI-Enhanced Perinatal Monitoring Backend
+# PulseAI OBIX API – AI-Enhanced Vital Rhythms Monitoring Backend
 
-This project is a mini test sample **perinatal monitoring backend** inspired by OBIX and maternity healthcare workflows. It includes:
+**PulseAI OBIX API** is a complete perinatal monitoring backend designed to enhance maternal-fetal health using real-time data ingestion, rule-based clinical heuristics, and AI-driven risk scoring via ONNX models.
 
-- Patient management
-- Fetal monitoring via real-time data
-- Risk analysis using both **rule-based logic** and a **trained ONNX ML model**
-
-Built with **FastAPI**, **Postgres**, and **ONNX Runtime**, it showcases full-stack API development, integration of ML into production systems, and modern cloud-ready design.
+It is inspired by OBIX workflows and integrates seamlessly with modern hospital systems. This project is a showcase of full-stack Python development, cloud deployment, and applied AI in healthcare.
 
 ---
 
@@ -54,13 +50,13 @@ Built with **FastAPI**, **Postgres**, and **ONNX Runtime**, it showcases full-st
 
 ## 🛠️ Tech Stack
 
-| Layer         | Technology                           |
+| Layer         | Technology                            |
 |---------------|---------------------------------------|
 | API Framework | FastAPI                               |
 | Database      | PostgreSQL                            |
 | ORM           | SQLAlchemy                            |
 | Auth          | OAuth2 + JWT + Passlib Hashing        |
-| AI Model      | scikit-learn → ONNX Runtime          |
+| AI Model      | scikit-learn → ONNX Runtime           |
 | Container     | Docker, Docker Compose                |
 | Testing       | pytest                                |
 | Docs          | Swagger (OpenAPI)                     |
@@ -70,7 +66,7 @@ Built with **FastAPI**, **Postgres**, and **ONNX Runtime**, it showcases full-st
 ## 📂 Project Structure
 
 ```text
-/
+pulseai-obix/
 ├── app/
 │   ├── main.py             # FastAPI entrypoint
 │   ├── models.py           # SQLAlchemy models
@@ -81,7 +77,8 @@ Built with **FastAPI**, **Postgres**, and **ONNX Runtime**, it showcases full-st
 │   │   ├── auth.py
 │   │   ├── patients.py
 │   │   ├── readings.py
-│   │   └── risk.py
+│   │   ├── risk.py
+│   │   └── dashboard.py
 ├── ml/
 │   ├── train_fetal_risk_model.py
 │   └── requirements.txt
@@ -97,13 +94,61 @@ Built with **FastAPI**, **Postgres**, and **ONNX Runtime**, it showcases full-st
 
 ---
 
-## 🔧 Setup & Usage
+## 🧪 Risk Auditing and Analytics Features
+
+### 🧾 Risk History
+
+Every risk computation is logged to a `risk_assessments` table:
+
+```
+GET /patients/{patient_id}/risk/history?limit=20
+```
+
+Tracks:
+- Rule-based risk
+- ML-based risk
+- Metrics used: avg. heart rate, contractions
+- Timestamp for auditability
+
+---
+
+### 🚨 High-Risk Alerts API
+
+Check for urgent action using recent risk scores.
+
+```
+GET /patients/risk/alerts/high?minutes=120
+```
+
+Returns:
+- Patient info
+- Risk label
+- ML probability and timestamp
+
+---
+
+### 📊 Dashboard Summary
+
+Real-time clinical overview:
+
+```
+GET /dashboard/summary
+```
+
+Includes:
+- Total patients
+- Readings in last 24h
+- High-risk assessments in 24h
+
+---
+
+## 🔧 Setup Instructions
 
 ### 1. Clone the Repository
 
 ```bash
-git clone https://github.com/yourusername/obix-test-api.git
-cd obix-test-api
+git clone https://github.com/hassansys2/pulseai-obix.git
+cd pulseai-obix
 ```
 
 ---
@@ -190,8 +235,7 @@ Services:
 ## 🧪 Running Tests
 
 ```bash
-pip install pytest
-pytest
+docker compose --profile test run --rm test
 ```
 
 Tests include:
@@ -240,4 +284,4 @@ INFO obix.risk: Model predicted high risk with p=0.97
 
 ---
 
-> Feel free to fork, star, or use this project to learn more about healthcare AI and production-ready backend development!
+> PulseAI OBIX API makes perinatal AI not just possible, but accessible. Share, contribute, or deploy – it's your choice!
