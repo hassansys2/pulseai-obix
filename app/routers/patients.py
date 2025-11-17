@@ -40,3 +40,17 @@ def list_patients(
     current_user: models.User = Depends(get_current_user),  # <- protected
 ):
     return db.query(models.Patient).all()
+
+@router.get("/{patient_id}", response_model=schemas.PatientOut)
+def get_patient(
+    patient_id: int,
+    db: Session = Depends(get_db),
+    current_user: models.User = Depends(get_current_user),
+):
+    patient = db.query(models.Patient).filter(
+        models.Patient.id == patient_id,
+        models.Patient.owner_id == current_user.id,
+    ).first()
+    if not patient:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Patient not found")
+    return patient
