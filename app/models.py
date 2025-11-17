@@ -33,3 +33,25 @@ class FetalReading(Base):
     timestamp = Column(DateTime, default=datetime.utcnow)
 
     patient = relationship("Patient", backref="readings")
+
+class RiskAssessment(Base):
+    __tablename__ = "risk_assessments"
+
+    id = Column(Integer, primary_key=True, index=True)
+
+    patient_id = Column(Integer, ForeignKey("patients.id"), nullable=False)
+    assessed_at = Column(DateTime, default=datetime.utcnow, index=True)
+
+    # rule-based
+    rule_risk_level = Column(String, nullable=False)
+    rule_reason = Column(String, nullable=False)
+    rule_avg_heart_rate = Column(Float, nullable=True)
+    rule_avg_contraction_intensity = Column(Float, nullable=True)
+    rule_num_readings_used = Column(Integer, nullable=False, default=0)
+
+    # model-based
+    model_used = Column(Integer, nullable=False, default=0)  # 0/1
+    model_risk_label = Column(String, nullable=True)
+    model_prob_high = Column(Float, nullable=True)
+
+    patient = relationship("Patient", backref="risk_assessments")

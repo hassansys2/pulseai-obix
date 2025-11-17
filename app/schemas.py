@@ -1,5 +1,5 @@
 from datetime import datetime
-from pydantic import BaseModel, EmailStr
+from pydantic import BaseModel, EmailStr, ConfigDict
 from typing import Optional
 
 
@@ -56,3 +56,18 @@ class Token(BaseModel):
 
 class TokenData(BaseModel):
     email: Optional[str] = None
+
+class RiskAssessmentOut(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: int
+    patient_id: int
+    assessed_at: datetime
+    rule_risk_level: str
+    rule_reason: str
+    rule_avg_heart_rate: float | None
+    rule_avg_contraction_intensity: float | None
+    rule_num_readings_used: int
+    model_used: int
+    model_risk_label: str | None
+    model_prob_high: float | None

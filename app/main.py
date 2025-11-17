@@ -5,7 +5,7 @@ from fastapi.responses import JSONResponse
 from sqlalchemy import text
 
 from .database import Base, engine, SessionLocal
-from .routers import patients, readings, risk, auth
+from .routers import patients, readings, risk, auth, dashboard
 
 logging.basicConfig(
     level=logging.INFO,
@@ -45,3 +45,4 @@ app.include_router(auth.router)
 app.include_router(patients.router)
 app.include_router(readings.router)
 app.include_router(risk.router)
+app.include_router(dashboard.router)
