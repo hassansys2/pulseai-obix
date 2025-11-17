@@ -61,3 +61,46 @@ def list_readings_for_patient(
         .all()
     )
     return readings
+
+@router.post("/", response_model=schemas.FetalReadingOut)
+def create_reading(
+    patient_id: int,
+    reading_in: schemas.FetalReadingCreate,
+    db: Session = Depends(get_db),
+    current_user: models.User = Depends(get_current_user),
+):
+    patient = db.query(models.Patient).filter(
+        models.Patient.id == patient_id,
+        models.Patient.owner_id == current_user.id,
+    ).first()
+    if not patient:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Patient not found")
+
+    reading = models.FetalReading(
+        patient_id=patient.id,
+        fetal_heart_rate=reading_in.fetal_heart_rate,
+        contraction_intensity=reading_in.contraction_intensity,
+    )
+    db.add(reading)
+    db.commit()
+    db.refresh(reading)
+    return reading
+
+@router.get("/", response_model=List[schemas.FetalReadingOut])
+def list_readings(
+    patient_id: int,
+    db: Session = Depends(get_db),
+    current_user: models.User = Depends(get_current_user),
+):
+    patient = db.query(models.Patient).filter(
+        models.Patient.id == patient_id,
+        models.Patient.owner_id == current_user.id,
+    ).first()
+    if not patient:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Patient not found")
+
+    readings = db.query(models.FetalReading).filter(
+        models.FetalReading.patient_id == patient.id
+    ).order_by(models.FetalReading.timestamp.desc()).all()
+
+    return readings
